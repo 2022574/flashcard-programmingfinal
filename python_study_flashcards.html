@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Python Study Flashcards & Quiz</title>
+<style>
+:root{--bg:#000;--panel:#101010;--panel2:#171717;--line:#444;--text:#fff;--muted:#bdbdbd;--soft:#888}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Arial,Helvetica,sans-serif;min-height:100vh}
+header{max-width:1000px;margin:auto;padding:28px 20px 12px;text-align:center}
+h1{font-size:clamp(25px,5vw,38px);margin:0 0 8px}
+.sub{color:var(--muted);margin:0}
+main{max-width:900px;margin:0 auto;padding:20px}
+.tabs{display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin:10px 0 24px}
+button,select,input{font:inherit}
+button{background:#171717;color:#fff;border:1px solid #666;border-radius:9px;padding:11px 16px;cursor:pointer}
+button:hover{background:#292929;border-color:#fff}
+button:disabled{opacity:.4;cursor:not-allowed}
+button.active,.primary{background:#fff;color:#000;border-color:#fff;font-weight:bold}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:22px}
+.hidden{display:none!important}
+.row{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.muted{color:var(--muted)}
+.progress{height:8px;background:#292929;border-radius:10px;overflow:hidden;margin:14px 0 20px}
+.progress>div{height:100%;background:#fff;width:0;transition:width .2s}
+.card{min-height:250px;display:flex;align-items:center;justify-content:center;text-align:center;padding:28px;background:#080808;border:1px solid #777;border-radius:14px;margin:18px 0;cursor:pointer}
+.card .big{font-size:clamp(22px,4vw,30px);line-height:1.4}
+.card .small{font-size:13px;color:var(--muted);margin-bottom:14px}
+.controls{display:flex;gap:9px;justify-content:center;flex-wrap:wrap}
+.pill{display:inline-block;border:1px solid #555;border-radius:30px;padding:5px 10px;color:#ccc;font-size:12px}
+select,input[type=text]{background:#080808;color:#fff;border:1px solid #666;border-radius:8px;padding:11px;width:100%}
+label{display:block;margin:10px 0 6px;color:#ddd}
+.question{font-size:21px;line-height:1.45;margin:16px 0}
+.options{display:grid;gap:10px;margin:18px 0}
+.option{display:flex;align-items:center;text-align:left;width:100%;gap:12px}
+.option .letter{border:1px solid #777;border-radius:6px;width:28px;height:28px;display:grid;place-items:center;flex:none}
+.option.chosen{border-color:#fff;background:#292929}
+.option.correct{border-color:#fff;background:#222;outline:1px solid #fff}
+.option.wrong{border-color:#aaa;background:#333}
+.feedback{border-left:3px solid #fff;padding:10px 14px;margin:14px 0;background:#181818;color:#ddd}
+.match-grid{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.match-col{display:grid;gap:9px}
+.match-item{min-height:55px;text-align:left;white-space:normal}
+.match-item.selected{background:#fff;color:#000}
+.match-item.matched{opacity:.5;text-decoration:line-through}
+.result-item{border:1px solid #555;border-radius:10px;padding:13px;margin:10px 0}
+.result-item .status{font-weight:bold;margin-bottom:6px}
+.good{color:#fff}.bad{color:#bbb}
+@media(max-width:600px){main{padding:12px}.panel{padding:15px}.match-grid{grid-template-columns:1fr}.card{min-height:210px}}
+
+.quiz-options{border:1px solid #555;border-radius:10px;padding:14px;margin:16px 0;display:grid;gap:10px}
+.check-option{display:flex;align-items:center;gap:10px;margin:0;font-weight:normal;cursor:pointer}
+.check-option input{width:18px;height:18px;accent-color:white}
+</style>
+</head>
+<body>
+<header><h1>Python Study Flashcards</h1><p class="sub">Study List • December 10, 2026</p></header>
+<main>
+<div class="tabs">
+<button id="tabCards" class="active" onclick="showMode('cards')">Flashcards</button>
+<button id="tabQuiz" onclick="showMode('quiz')">Quiz mode</button>
+</div>
+<section id="cardsMode" class="panel">
+<div class="row"><span class="pill" id="category">All topics</span><span class="muted" id="cardCount">Card 1 of 30</span></div>
+<div class="progress"><div id="cardProgress"></div></div>
+<div class="card" id="flashcard" onclick="flipCard()"><div><div class="small" id="sideLabel">QUESTION • click to flip</div><div class="big" id="cardText"></div></div></div>
+<div class="controls">
+<button onclick="prevCard()">← Previous</button><button class="primary" onclick="flipCard()">Flip card</button><button onclick="nextCard()">Next →</button>
+</div>
+<div class="controls" style="margin-top:14px">
+<button onclick="shuffleCards()">Shuffle</button>
+<select id="filter" onchange="filterCards()" style="max-width:240px"><option value="All">All topics</option></select>
+</div>
+<p class="muted" style="text-align:center;font-size:13px">Tip: try to answer before flipping the card.</p>
+</section>
+
+<section id="quizMode" class="panel hidden">
+<div id="quizStart">
+<h2>Quiz mode</h2>
+<p class="muted">A mixed quiz with multiple choice, typed answers, and vocabulary matching. Your score and corrections appear at the end.</p>
+<div class="row"><span class="pill">Expanded question bank</span><span class="pill">Multiple choice + typed + matching</span></div>
+<label for="quizLength">Quiz length</label>
+<select id="quizLength"><option value="30">Full quiz — up to 30 items</option><option value="25">25 items</option><option value="20">20 items</option><option value="15">15 items</option><option value="10">10 items</option></select>
+<div class="quiz-options">
+ <strong>Question types</strong>
+ <label class="check-option"><input type="checkbox" id="enableMC" checked> Multiple choice</label>
+ <label class="check-option"><input type="checkbox" id="enableTyped" checked> Typed answers</label>
+ <label class="check-option"><input type="checkbox" id="enableMatch" checked> Vocabulary matching</label>
+</div>
+<p class="muted" style="font-size:13px">Turn off any question types you don't want. The quiz will use the selected types and include as many questions as are available, up to your chosen length. Each matching pair counts as one scored item.</p>
+<button class="primary" onclick="startQuiz()">Start quiz</button>
+</div>
+<div id="quizPlay" class="hidden">
+<div class="row"><span class="pill" id="qType">MULTIPLE CHOICE</span><span class="muted" id="qCount">Part 1</span></div>
+<div class="progress"><div id="quizProgress"></div></div>
+<div class="question" id="questionText"></div>
+<div id="answerArea"></div>
+<div id="hintArea"></div>
+<div class="row" style="margin-top:18px"><span class="muted" id="answeredStatus"></span><button class="primary" id="submitBtn" onclick="submitAnswer()">Check answer</button></div>
+</div>
+<div id="quizResults" class="hidden">
+<h2>Quiz results</h2><div id="scoreSummary"></div><div class="progress"><div id="scoreBar"></div></div>
+<h3>Review your answers</h3><div id="reviewList"></div>
+<div class="controls"><button class="primary" onclick="startQuiz()">Try again</button><button onclick="showMode('cards')">Back to flashcards</button></div>
+</div>
+</section>
+</main>
+<script>
+const cards = [
+["What does an import statement do?","It gives a program access to another file or module.","Imports"],
+["What does import circle do in the study notes?","It gives access to another file we created.","Imports"],
+["What does import random do?","It gives access to a library of random commands.","Imports"],
+["What does import math do?","It gives access to a library of math commands.","Imports"],
+["What are the four basic program organization steps?","Declare, Read, Manipulate, Print.","Program organization"],
+["What are the five problem-solving steps?","State the Unknown; Observe what is Given; List the Possible Strategies; Verify by Acting on a Strategy; Evaluate your answer.","Program organization"],
+["What is an integer?","A whole number.","Variables"],
+["What is a float?","A number with decimal places.","Variables"],
+["What is a character?","A single letter.","Variables"],
+["What is a string?","A group of letters or characters.","Variables"],
+["What is a Boolean?","A value that is only True or False.","Variables"],
+["Which input pattern reads a string?","var1 = input(\"Instructions...\")","Input and output"],
+["Which input pattern reads an integer?","var2 = int(input(\"Instructions...\"))","Input and output"],
+["Which input pattern reads a float?","var3 = float(input(\"Instructions...\"))","Input and output"],
+["What does print() do?","Displays the information you put inside it.","Input and output"],
+["According to the study notes, what should you do instead of printing math directly?","Save the math result to a variable, then print the variable.","Input and output"],
+["What should you do with a function result before printing it?","Save the function result to a variable, then print the variable.","Input and output"],
+["Which operator adds?","+","Math operators"],
+["Which operator subtracts?","-","Math operators"],
+["Which operator multiplies?","*","Math operators"],
+["Which operator divides and can give decimal places?","/","Math operators"],
+["What does modulus % give?","The remainder from division.","Math operators"],
+["What does integer division // give?","Only the whole-number part of division.","Math operators"],
+["What does ** do?","Raises a number to a power.","Math operators"],
+["Which operator means greater than?",">","Relational operators"],
+["Which operator means less than?","<","Relational operators"],
+["Which operator checks equality?","==","Relational operators"],
+["Which operator means greater than or equal to?",">=","Relational operators"],
+["Which operator means less than or equal to?","<=","Relational operators"],
+["Which operator means not equal to?","!=","Relational operators"],
+["What does AND require?","Both sides of the condition must be True.","Logical operators"],
+["What does OR require?","At least one side of the condition must be True.","Logical operators"],
+["What does NOT do?","It negates the whole statement where it is applied.","Logical operators"],
+["What is an if statement used for?","It checks a condition and runs code when that condition is True.","Conditionals"],
+["What is else used for?","It runs when the earlier condition(s) were not True; it does not need its own condition.","Conditionals"],
+["What is elif used for?","It checks another condition after an earlier if/elif condition was False.","Conditionals"],
+["How many elif statements can a conditional have?","As many as needed.","Conditionals"],
+["What are the two types of while loops in the study list?","Boundary loops (counters) and sentinel loops (specific value).","While loops"],
+["What is a boundary loop?","A while loop controlled by a counter and a limit.","While loops"],
+["What does x = 0 do in the boundary-loop example?","Declares and initializes the counter.","While loops"],
+["What does while x < 10: do in the boundary-loop example?","Checks the counter against the loop boundary.","While loops"],
+["Why does a boundary loop increment or decrement its counter?","So the condition eventually becomes False and the loop stops.","While loops"],
+["What is a sentinel loop?","A loop that repeats until a specific value is entered.","While loops"],
+["Why does the sentinel example start with x = 'A'?","It initializes the test variable with a value that is not the correct answer.","While loops"],
+["What does while x != 'C': mean?","Repeat while x is not equal to the target value C.","While loops"],
+["What happens in x = input() inside the sentinel loop?","A new answer is read into the test variable.","While loops"],
+["What kind of loop is a for loop?","A counter loop.","For loops"],
+["What does range(10) start at by default?","0.","For loops"],
+["Is the ending number in range() included?","No. The loop stops before the limit.","For loops"],
+["What does range(2, 17) do?","Starts at 2, stops before 17, and increases by 1.","For loops"],
+["What does range(15, 0, -1) do?","Starts at 15, counts down by 1, and stops before 0.","For loops"],
+["What does range(0, 100, 10) do?","Starts at 0, stops before 100, and increases by 10.","For loops"],
+["What is a function?","A reusable part of a program made to perform a specific task.","Functions"],
+["What does delegation of responsibility mean?","A particular function is assigned a specific task to take care of.","Functions"],
+["How many function types are in the study list?","Four.","Functions"],
+["What is function type 1?","Receives no parameters and returns nothing.","Functions"],
+["What is function type 2?","Receives copies of variables as parameters and returns nothing.","Functions"],
+["What is function type 3?","Receives no parameters and returns a value.","Functions"],
+["What is function type 4?","Receives copies of variables as parameters and returns a value.","Functions"],
+["What does return do?","Sends a value back from a function.","Functions"],
+["What are parameters?","Copies of variable values passed into a function.","Functions"],
+["What is a constant?","A variable that should not change value.","Constants and scope"],
+["How are constants usually named?","With a name in all capital letters.","Constants and scope"],
+["Where are constants usually declared in the study notes?","Before main().","Constants and scope"],
+["What is a global variable?","A variable that can be used anywhere, including inside functions.","Constants and scope"],
+["Where is a global variable declared in the study notes?","Before the main function.","Constants and scope"],
+["What is a local variable?","A variable used only in the function where it is declared.","Constants and scope"],
+["Can one function directly access another function's local variable?","No.","Constants and scope"],
+["What is a parameter variable in the study notes?","A copy of a local variable's value sent to a function.","Constants and scope"],
+["What is an alias?","A different or 'fake' name a parameter might use inside a function.","Constants and scope"],
+["What is block scope mostly associated with in the study notes?","For loops.","Constants and scope"],
+["In for x in range(...), what is x?","The block-scope counter variable.","Constants and scope"],
+["What does def main(): begin?","It defines a function named main with an empty parameter list.","Functions"],
+["What punctuation follows a Python function header?","A colon (:).","Functions"],
+["Where do function parameters appear?","Inside the parentheses in the function header.","Functions"]
+].map((c,i)=>({id:i,q:c[0],a:c[1],cat:c[2]}));
+
+const mcBank = [
+["What does import random provide?",["A library of random commands","A way to print text","A loop counter","A decimal number"],0,"The notes describe random as access to a library of random commands."],
+["Which data type represents a whole number?",["float","integer","string","Boolean"],1,"Integers are whole numbers."],
+["Which conversion reads input as a decimal number?",["int(input(...))","str(input(...))","float(input(...))","bool(input(...))"],2,"float() converts the input string to a floating-point number."],
+["What does the % operator return?",["The quotient","The remainder","The exponent","The rounded number"],1,"Modulus gives the remainder in division."],
+["Which operator checks whether two values are equal?",["=","!=","==",">="],2,"Double equals is the equality comparison operator."],
+["A condition uses A and B. When is A and B True?",["When A is True only","When B is True only","When both A and B are True","When either is False"],2,"AND requires both sides to be True."],
+["What is the purpose of else in an if/elif/else structure?",["Check another condition","Run when earlier conditions were not true","Repeat the condition","Define a function"],1,"Else is the fallback branch and does not need a condition."],
+["What must happen in a counter-controlled while loop so it can end?",["The counter changes toward making the condition False","The counter stays the same","The loop prints a message","The program imports math"],0,"The counter must be updated so the loop condition can eventually become False."],
+["What is a sentinel loop controlled by?",["A fixed number of repetitions","A specific value","A decimal value only","A function parameter"],1,"A sentinel loop continues until its test variable reaches the target value."],
+["What does range(10) produce as its first value?",["1","10","0","-1"],2,"A one-argument range starts at zero."],
+["What does range(2, 17) stop before?",["2","16","17","18"],2,"The stop value is excluded."],
+["What does the third argument in range(0, 100, 10) control?",["The ending value","The starting value","The step size","The number of variables"],2,"The third argument is the step size."],
+["Which function type receives parameters and returns a value?",["Type 1","Type 2","Type 3","Type 4"],3,"Type 4 receives parameter values and returns a value."],
+["What does return do in a function?",["Displays text automatically","Sends a value back","Starts a loop","Imports a module"],1,"Return sends a value back to the code that called the function."],
+["Which name is written like a constant in the study notes?",["maxScore","MaxScore","MAX_SCORE","max_score"],2,"The notes say constants are named in all capital letters."],
+["Which variable can be used throughout the program?",["Local","Global","Block","Temporary"],1,"A global variable is available throughout the program."],
+["Where can a local variable be used?",["Anywhere in the program","Only in the function where declared","Only in a for loop","Only before main"],1,"The notes define local scope as limited to its declaring function."],
+["Which operator means integer division?",["/","%","//","**"],2,"Double slash performs integer division."],
+["What is the correct order in the first program-organization method?",["Read, Declare, Print, Manipulate","Declare, Read, Manipulate, Print","Print, Read, Declare, Manipulate","Manipulate, Print, Read, Declare"],1,"The study list gives Declare, Read, Manipulate, Print."],
+["What does elif do?",["Checks another condition if previous tests failed","Always runs no matter what","Ends the program","Returns a value"],0,"Elif provides another condition to test."],
+["Which data type stores True or False?",["String","Float","Boolean","Integer"],2,"A Boolean has the value True or False."],
+["Which input pattern converts the user's response to an integer?",["input(...)","int(input(...))","float(input(...))","print(input(...))"],1,"int() converts the input text to an integer."],
+["Which input pattern converts the user's response to a float?",["float(input(...))","int(input(...))","range(input(...))","str(print(...))"],0,"float() converts the input text to a decimal number."],
+["What does the / operator do in Python?",["Finds a remainder","Raises a power","Divides and can produce a decimal","Rounds to a whole number"],2,"The regular division operator / can produce a floating-point result."],
+["What does ** mean in Python?",["Multiplication","Exponentiation","Integer division","Not equal"],1,"The double-asterisk operator raises a number to a power."],
+["Which operator means less than or equal to?",["<",">=","<=","!="],2,"The <= operator checks whether the left value is less than or equal to the right."],
+["Which operator means greater than or equal to?",["<=",">",">=","=="],2,"The >= operator checks greater than or equal to."],
+["What is the main job of a while loop?",["Repeat code while a condition is True","Choose a data type","Create a function","Import a module"],0,"A while loop repeats its body while its condition remains True."],
+["In a sentinel loop, what is the sentinel?",["The counter variable","The special value that ends the loop","The first printed message","The function name"],1,"The sentinel is the target value that makes the loop stop."],
+["What does x += 1 usually do in a counter loop?",["Subtracts one from x","Adds one to x","Sets x to zero","Checks whether x is equal to one"],1,"The augmented assignment adds one to the current value of x."],
+["How many times does range(5) produce a value?",["4","5","6","It depends on the starting variable"],1,"range(5) produces 0, 1, 2, 3, and 4: five values."],
+["What values are produced by range(3, 7)?",["3, 4, 5, 6","3, 4, 5, 6, 7","4, 5, 6, 7","0, 1, 2, 3, 4, 5, 6"],0,"The range starts at 3 and stops before 7."],
+["In range(10, 0, -2), which value comes first?",["0","2","8","10"],3,"The first argument is the starting value, so the sequence begins at 10."],
+["What does a function header start with?",["func","function","def","return"],2,"Python uses def to begin a function definition."],
+["Where are parameters written in a function definition?",["After the colon","Inside the parentheses","After return","Inside quotation marks"],1,"Parameters appear inside the parentheses in the function header."],
+["Which function type has no parameters and returns a value?",["Type 1","Type 2","Type 3","Type 4"],2,"Type 3 has no parameters and sends a value back."],
+["Which function type receives parameters but returns nothing?",["Type 1","Type 2","Type 3","Type 4"],1,"Type 2 receives parameters and does not return a value."],
+["What is a constant intended to do?",["Change every loop","Store a value that should not change","Hold only text","End a function"],1,"A constant represents a value the program is not intended to change."],
+["Which is written in the usual constant naming style from the notes?",["max_score","MaxScore","MAX_SCORE","maxScore"],2,"The study notes say to use all capital letters for constants."],
+["Which statement about a local variable matches the study notes?",["It can be used anywhere","It is limited to its function","It must be declared before main","It is always a constant"],1,"A local variable belongs to the function where it is declared."],
+["What is an alias in the function notes?",["A different name used for a parameter","A global constant","A type of loop","A math operator"],0,"An alias is another name a parameter may use inside the function."],
+["What is the first step in the Declare, Read, Manipulate, Print sequence?",["Read","Print","Declare","Manipulate"],2,"The sequence begins by declaring the needed variables."],
+["What is the last step in the Declare, Read, Manipulate, Print sequence?",["Declare","Read","Manipulate","Print"],3,"The sequence ends by printing the result or information."]
+];
+const typedBank = [
+["Type the Python operator for exponentiation.","**","The exponent operator is **."],
+["Type the Python operator for modulus (remainder).","%","The modulus operator is %."],
+["Type the Python keyword that sends a value back from a function.","return","return sends a value back."],
+["Type the keyword used to define a function.","def","Python function definitions begin with def."],
+["Type the Python operator for not equal to.","!=","The not-equal operator is !=."],
+["Type the word used for a fallback branch after if/elif.","else","else is the fallback branch."],
+["Type the Python operator for integer division.","//","Integer division uses //."],
+["Type the first value generated by range(5).","0","A one-argument range starts at zero."],
+["Type the Python data type name for a whole number.","int","int represents an integer."],
+["Type the Python data type name for a decimal number.","float","float represents a number with a decimal component."],
+["Type the Python data type name for True or False.","bool","bool is the Boolean type."],
+["Type the Python keyword that starts a conditional branch for another condition.","elif","elif checks another condition."],
+["Type the Python keyword that starts an if/elif/else statement.","if","An if/elif/else statement starts with the keyword if."],
+["Type the comparison operator for greater than or equal to.",">=","The greater-than-or-equal operator is >=."],
+["Type the comparison operator for less than or equal to.","<=","The less-than-or-equal operator is <=."],
+["Type the Python operator for regular division.","/","Regular division uses a single slash."],
+["Type the Python operator for multiplication.","*","Multiplication uses an asterisk."],
+["Type the Python keyword used to send a value back from a function.","return","return sends a value back to the caller."]
+];
+const matchPairs = [
+["integer","whole number"],["float","decimal number"],["character","single letter"],["string","group of letters"],["Boolean","True or False"],["parameter","copy of a variable value passed into a function"],["global","usable throughout the program"],["local","usable only in its function"],["alias","alternate name used for a parameter"],["sentinel loop","loop that waits for a specific value"],["boundary loop","counter-controlled while loop"],["constant","variable that should not change"],["modulus","remainder from division"],["block scope","scope associated with a for-loop counter"],["delegation","assigning a specific task to a function"],
+["AND","requires both conditions to be True"],
+["OR","requires at least one condition to be True"],
+["NOT","reverses a Boolean condition"],
+["integer division","division that keeps the whole-number part"],
+["exponent","raising a number to a power"],
+["parameter","a value copy passed into a function"],
+["return","sends a value back from a function"],
+["global variable","can be used throughout the program"],
+["local variable","can be used only in its function"],
+["range step","the amount the sequence changes each time"],
+["elif","checks another condition after earlier tests fail"],
+["else","the fallback branch when earlier conditions fail"],
+["import","makes another module or file available"],
+["float","a number that can include decimal places"],
+["Boolean","a value that is True or False"]
+];
+
+let filtered=cards.slice(), cardIndex=0, flipped=false;
+function showMode(mode){
+ document.getElementById('cardsMode').classList.toggle('hidden',mode!=='cards');
+ document.getElementById('quizMode').classList.toggle('hidden',mode!=='quiz');
+ document.getElementById('tabCards').classList.toggle('active',mode==='cards');
+ document.getElementById('tabQuiz').classList.toggle('active',mode==='quiz');
+}
+function renderCard(){
+ if(!filtered.length)return;
+ const c=filtered[cardIndex];document.getElementById('category').textContent=c.cat;
+ document.getElementById('cardCount').textContent=`Card ${cardIndex+1} of ${filtered.length}`;
+ document.getElementById('cardProgress').style.width=((cardIndex+1)/filtered.length*100)+'%';
+ document.getElementById('sideLabel').textContent=flipped?'ANSWER':'QUESTION • click to flip';
+ document.getElementById('cardText').textContent=flipped?c.a:c.q;
+}
+function flipCard(){flipped=!flipped;renderCard()}
+function nextCard(){cardIndex=(cardIndex+1)%filtered.length;flipped=false;renderCard()}
+function prevCard(){cardIndex=(cardIndex-1+filtered.length)%filtered.length;flipped=false;renderCard()}
+function shuffleCards(){filtered.sort(()=>Math.random()-.5);cardIndex=0;flipped=false;renderCard()}
+function filterCards(){
+ const v=document.getElementById('filter').value;filtered=v==='All'?cards.slice():cards.filter(c=>c.cat===v);cardIndex=0;flipped=false;renderCard();
+}
+[...new Set(cards.map(c=>c.cat))].forEach(c=>{let o=document.createElement('option');o.value=c;o.textContent=c;document.getElementById('filter').appendChild(o)});
+renderCard();
+
+let quiz=[], qi=0, results=[], current=null, locked=false, matchSelected=null, matchDone=[], matchChoices={};
+const shuffle=a=>a.slice().sort(()=>Math.random()-.5);
+function startQuiz(){
+ const n=+document.getElementById('quizLength').value;
+ const enabled=[
+  {id:'enableMC',key:'mc',weight:60,capacity:mcBank.length},
+  {id:'enableTyped',key:'typed',weight:20,capacity:typedBank.length},
+  {id:'enableMatch',key:'match',weight:20,capacity:matchPairs.length}
+ ].filter(x=>document.getElementById(x.id).checked);
+ if(!enabled.length){alert('Select at least one question type.');return}
+ const target=Math.min(n,enabled.reduce((sum,x)=>sum+x.capacity,0));
+ const weightTotal=enabled.reduce((sum,x)=>sum+x.weight,0);
+ const counts=Object.fromEntries(enabled.map(x=>[x.key,Math.min(x.capacity,Math.floor(target*x.weight/weightTotal))]));
+ let remaining=target-Object.values(counts).reduce((a,b)=>a+b,0);
+ // Distribute rounding leftovers, and any space left by a capped category.
+ while(remaining>0){
+  let moved=false;
+  for(const x of enabled){
+   if(counts[x.key]<x.capacity&&remaining>0){counts[x.key]++;remaining--;moved=true}
+  }
+  if(!moved)break;
+ }
+ const mc=shuffle(mcBank).slice(0,counts.mc||0).map(x=>({type:'mc',q:x[0],opts:x[1],correct:x[2],why:x[3]}));
+ const typed=shuffle(typedBank).slice(0,counts.typed||0).map(x=>({type:'typed',q:x[0],correct:x[1],why:x[2]}));
+ const matches=shuffle(matchPairs).slice(0,counts.match||0);
+ quiz=shuffle([...mc,...typed,...(matches.length?[{type:'match',pairs:matches,q:'Match each vocabulary word to its meaning.'}]:[])]);
+ qi=0;results=[];locked=false;matchSelected=null;matchDone=[];matchChoices={};
+ document.getElementById('quizStart').classList.add('hidden');document.getElementById('quizResults').classList.add('hidden');document.getElementById('quizPlay').classList.remove('hidden');renderQuestion();
+}
+function renderQuestion(){
+ current=quiz[qi];locked=false;matchSelected=null;matchDone=[];matchChoices={};
+ document.getElementById('qCount').textContent=`Part ${qi+1} of ${quiz.length}`;
+ document.getElementById('quizProgress').style.width=(qi/quiz.length*100)+'%';
+ const area=document.getElementById('answerArea');area.innerHTML='';
+ document.getElementById('hintArea').innerHTML='';
+ document.getElementById('answeredStatus').textContent='';
+ const btn=document.getElementById('submitBtn');btn.textContent=current.type==='match'?'Finish matching':'Check answer';btn.disabled=false;
+ if(current.type==='mc'){
+  document.getElementById('qType').textContent='MULTIPLE CHOICE';
+  document.getElementById('questionText').textContent=current.q;
+  current.opts.forEach((opt,i)=>{const b=document.createElement('button');b.className='option';b.innerHTML=`<span class="letter">${'ABCD'[i]}</span><span>${opt}</span>`;b.onclick=()=>{if(locked)return;[...area.children].forEach(x=>x.classList.remove('chosen'));b.classList.add('chosen');current.choice=i};area.appendChild(b)});
+ }else if(current.type==='typed'){
+  document.getElementById('qType').textContent='TYPE YOUR ANSWER';
+  document.getElementById('questionText').textContent=current.q;
+  const inp=document.createElement('input');inp.type='text';inp.id='typedAnswer';inp.placeholder='Type your answer here...';area.appendChild(inp);inp.addEventListener('keydown',e=>{if(e.key==='Enter')submitAnswer()});
+ }else{
+  document.getElementById('qType').textContent='MATCHING • VOCABULARY';
+  document.getElementById('questionText').textContent=current.q+' Select a word on the left, then its meaning on the right.';
+  const grid=document.createElement('div');grid.className='match-grid';
+  const left=document.createElement('div');left.className='match-col';const right=document.createElement('div');right.className='match-col';
+  current.pairs.forEach((p,i)=>{let b=document.createElement('button');b.className='match-item';b.textContent=p[0];b.dataset.i=i;b.onclick=()=>selectMatch('left',i,b);left.appendChild(b)});
+  shuffle(current.pairs.map((p,i)=>({text:p[1],i}))).forEach(obj=>{let b=document.createElement('button');b.className='match-item';b.textContent=obj.text;b.dataset.i=obj.i;b.onclick=()=>selectMatch('right',obj.i,b);right.appendChild(b)});
+  grid.append(left,right);area.appendChild(grid);
+  const note=document.createElement('p');note.className='muted';note.id='matchNote';note.textContent='0 of '+current.pairs.length+' pairs matched';area.appendChild(note);
+ }
+}
+function selectMatch(side,i,btn){
+ if(locked)return;
+ if(side==='left'&&matchChoices[i]!==undefined)return;
+ if(side==='right'&&Object.values(matchChoices).includes(i))return;
+ const siblings=btn.parentElement.querySelectorAll('button');siblings.forEach(b=>b.classList.remove('selected'));btn.classList.add('selected');
+ if(!matchSelected)matchSelected={};matchSelected[side]=i;
+ if(matchSelected.left!==undefined&&matchSelected.right!==undefined){
+  const li=matchSelected.left,ri=matchSelected.right;
+  matchChoices[li]=ri;
+  const leftBtn=document.querySelector(`.match-col:first-child button[data-i="${li}"]`);
+  const rightBtn=document.querySelector(`.match-col:last-child button[data-i="${ri}"]`);
+  leftBtn.classList.remove('selected');rightBtn.classList.remove('selected');
+  leftBtn.classList.add('matched');rightBtn.classList.add('matched');
+  matchDone.push(li);matchSelected=null;
+  document.getElementById('matchNote').textContent=matchDone.length+' of '+current.pairs.length+' pairs selected';
+ }
+}
+function submitAnswer(){
+ if(locked)return;
+ if(current.type==='mc'){
+  if(current.choice===undefined){document.getElementById('answeredStatus').textContent='Choose an answer first.';return}
+  const chosen=current.choice,ok=chosen===current.correct;
+  results.push({q:current.q,answer:current.opts[chosen],correct:current.opts[current.correct],ok,why:current.why});
+ }else if(current.type==='typed'){
+  const val=document.getElementById('typedAnswer').value.trim();
+  if(!val){document.getElementById('answeredStatus').textContent='Type an answer first.';return}
+  const ok=val.toLowerCase().replace(/\s+/g,'')===current.correct.toLowerCase().replace(/\s+/g,'');
+  results.push({q:current.q,answer:val,correct:current.correct,ok,why:current.why});
+ }else{
+  if(matchDone.length!==current.pairs.length){document.getElementById('answeredStatus').textContent='Select a meaning for every word first.';return}
+  current.pairs.forEach((p,i)=>{
+   const chosenIndex=matchChoices[i],chosen=current.pairs[chosenIndex][1],ok=chosenIndex===i;
+   results.push({q:'Match: '+p[0],answer:chosen,correct:p[1],ok,why:ok?'This is the correct meaning for '+p[0]+'.':'The correct meaning of '+p[0]+' is '+p[1]+'.'});
+  });
+ }
+ locked=true;
+ document.getElementById('submitBtn').disabled=true;
+ document.getElementById('answeredStatus').textContent='Saved.';
+ setTimeout(()=>{qi++;if(qi<quiz.length)renderQuestion();else showResults()},350);
+}
+function showResults(){
+ document.getElementById('quizPlay').classList.add('hidden');document.getElementById('quizResults').classList.remove('hidden');
+ const score=results.filter(r=>r.ok).length,total=results.length,pct=Math.round(score/total*100);
+ document.getElementById('scoreSummary').innerHTML=`<div style="font-size:38px;font-weight:bold">${score} / ${total}</div><p>${pct}% correct • ${total-score} missed</p>`;
+ document.getElementById('scoreBar').style.width=pct+'%';
+ const list=document.getElementById('reviewList');list.innerHTML='';
+ results.forEach((r,i)=>{const d=document.createElement('div');d.className='result-item';d.innerHTML=`<div class="status ${r.ok?'good':'bad'}">${r.ok?'✓ RIGHT':'✗ WRONG'} — Item ${i+1}</div><div>${escapeHtml(r.q)}</div><p class="muted">Your answer: ${escapeHtml(r.answer)}</p>${r.ok?'':`<p>Correct answer: <strong>${escapeHtml(r.correct)}</strong></p>`}<p class="muted">${escapeHtml(r.why)}</p>`;list.appendChild(d)});
+ document.getElementById('quizProgress').style.width='100%';
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+</script>
+</body>
+</html>
